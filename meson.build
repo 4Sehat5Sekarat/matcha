@@ -1,6 +1,6 @@
 project('matcha', 'c',
   version : '1.1.2',
-  default_options : ['warning_level=3','werror=true', 'c_std=c11'])
+  default_options : ['warning_level=3', 'c_std=c11'])
 
 wayland_client = dependency('wayland-client', required: true)
 
@@ -10,8 +10,8 @@ matcha_srcs = files('src/main.c')
 wl_protocols_dep = dependency('wayland-protocols')
 wl_protocols_dir = wl_protocols_dep.get_variable('pkgdatadir')
 
-wl_scanner_dep = dependency('wayland-scanner', native: true)
-wl_scanner_prog = find_program(wl_scanner_dep.get_variable('wayland_scanner'), native: true)
+wl_scanner_prog = find_program('wayland-scanner', native: true, required: true)
+
 
 wl_inhibit_xml = wl_protocols_dir / 'unstable/idle-inhibit/idle-inhibit-unstable-v1.xml'
 

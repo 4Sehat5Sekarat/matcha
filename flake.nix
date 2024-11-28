@@ -1,78 +1,113 @@
 {
-  description = "Flexible C Development Environments with LLVM16 and GCC 13";
+  description = "C Development Environments with LLVM 17 and GCC 14";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
   };
 
-  outputs = { self, nixpkgs }:
-    let
-      supportedSystems = [ "x86_64-linux" "aarch64-linux" "x86_64-darwin" "aarch64-darwin" ];
-      forEachSupportedSystem = f: nixpkgs.lib.genAttrs supportedSystems (system: f {
-        pkgs = import nixpkgs { inherit system; };
-      });
-
-      createShell = commonPkgs: stdenv: name: pkgs:
-        let
-          shell = pkgs.mkShell.override { inherit stdenv; };
-        in
-        shell {
-          inherit name;
-          packages = with pkgs; commonPkgs;
-        };
-
-    in
-    {
-      devShells = forEachSupportedSystem ({ pkgs }:
-        let
-
-          commonPkgs = with pkgs; [
-            ccache
-            clang-tools_16
-            cmake
-            cmocka
-            meson
-            ninja
-            pkg-config
-            python3
-          ] ++ lib.optionals (!stdenv.isDarwin) [
-            valgrind
-            gdb
-            gf
-          ];
-
-          gccStdEnv = pkgs.gcc13Stdenv;
-          llvmStdEnv = pkgs.llvmPackages_16.stdenv;
-          gccMoldStdEnv = pkgs.stdenvAdapters.useMoldLinker gccStdEnv;
-          llvmMoldStdEnv = pkgs.stdenvAdapters.useMoldLinker llvmStdEnv;
-          gccGoldStdEnv = pkgs.stdenvAdapters.useGoldLinker gccStdEnv;
-          llvmGoldStdEnv = pkgs.stdenvAdapters.useGoldLinker llvmStdEnv;
-
-          moldPkgs = with pkgs; [ mold ];
-          llvmPkgs = with pkgs; [ llvmPackages_16.lldb llvmPackages_16.llvm llvmPackages_16.bintools ];
-        in
-        rec
-        {
-          gcc = createShell commonPkgs gccStdEnv "C Flake with GCC13" pkgs;
-          gccMold = createShell (commonPkgs ++ moldPkgs) gccMoldStdEnv "C Flake with GCC13 and Mold" pkgs;
-          gccGold = createShell commonPkgs gccGoldStdEnv "C Flake with GCC13 and Gold" pkgs;
-
-          llvm = createShell (commonPkgs ++ llvmPkgs) llvmStdEnv "C Flake with LLVM 16" pkgs;
-          llvmMold = createShell (commonPkgs ++ llvmPkgs ++ moldPkgs) llvmMoldStdEnv "C Flake with LLVM 16 and Mold" pkgs;
-          llvmGold = createShell (commonPkgs ++ llvmPkgs) llvmGoldStdEnv "C Flake with LLVM 16 and Gold" pkgs;
-
-          default = gcc;
+  outputs = {
+    self,
+    nixpkgs,
+  }: let
+    forAllSystems = f:
+      nixpkgs.lib.genAttrs nixpkgs.lib.platforms.unix (system:
+        f {
+          pkgs = import nixpkgs {inherit system;};
         });
+  in {
+    formatter = forAllSystems ({pkgs, ...}: pkgs.alejandra);
 
-      packages = forEachSupportedSystem ({ pkgs }: {
-        default = pkgs.stdenv.mkDerivation {
-          name = "matcha";
-          version = "1.1.2";
-          src = ./.;
-          nativeBuildInputs = with pkgs; [ meson ninja wayland-scanner pkg-config ];
-          buildInputs = with pkgs; [ wayland wayland-protocols ];
+    packages = forAllSystems ({pkgs}: {
+      default = pkgs.stdenv.mkDerivation {
+        pname = "matcha";
+        version = "1.1.2";
+        src = ./.;
+        nativeBuildInputs = with pkgs; [meson ninja wayland-scanner pkg-config];
+        buildInputs = with pkgs; [wayland wayland-protocols];
+      };
+      cross = pkgs.pkgsCross.gnu64.stdenv.mkDerivation {
+        pname = "matcha";
+        version = "1.1.2";
+        src = ./.;
+        nativeBuildInputs = with pkgs; [meson ninja wayland-scanner pkg-config];
+        buildInputs = with pkgs.pkgsCross.gnu64; [wayland wayland-protocols];
+      };
+    });
+
+    devShells = forAllSystems ({pkgs}: let
+      commonPackages = with pkgs;
+        [
+          # ccache
+          cmake
+          cmocka
+          meson
+          ninja
+          pkg-config
+          python3
+        ]
+        ++ lib.optionals (!stdenv.isDarwin) [
+          valgrind
+          gdb
+          gf
+        ];
+
+      llvmPackages = with pkgs.llvmPackages_17; [
+        clang-tools_17
+        lldb
+        llvm
+        bintools
+      ];
+
+      mkDevShell = {
+        stdenv,
+        extraPackages ? [],
+      }:
+        pkgs.mkShell {
+          inherit stdenv;
+          packages = commonPackages ++ extraPackages;
         };
-      });
 
-    };
+      gccStdenv = pkgs.gcc14Stdenv;
+      llvmStdenv = pkgs.llvmPackages_17.stdenv;
+    in {
+      default = mkDevShell {stdenv = gccStdenv;};
+      gcc = mkDevShell {stdenv = gccStdenv;};
+      gccMold = mkDevShell {
+        stdenv = pkgs.stdenvAdapters.useMoldLinker gccStdenv;
+        extraPackages = [pkgs.mold];
+      };
+      gccGold = mkDevShell {
+        stdenv = pkgs.stdenvAdapters.useGoldLinker gccStdenv;
+      };
+
+      llvm = mkDevShell {
+        stdenv = llvmStdenv;
+        extraPackages = llvmPackages;
+      };
+      llvmMold = mkDevShell {
+        stdenv = pkgs.stdenvAdapters.useMoldLinker llvmStdenv;
+        extraPackages = llvmPackages ++ [pkgs.mold];
+      };
+      llvmGold = mkDevShell {
+        stdenv = pkgs.stdenvAdapters.useGoldLinker llvmStdenv;
+        extraPackages = llvmPackages;
+      };
+
+      gnu64Cross = pkgs.pkgsCross.gnu64.mkShell {
+        nativeBuildInputs = with pkgs; [
+          meson
+          ninja
+          pkg-config
+          wayland-scanner
+        ];
+        buildInputs = with pkgs.pkgsCross.gnu64; [
+          wayland
+          wayland-protocols
+        ];
+        packages = with pkgs; [
+          pkgs.pkgsCross.gnu64.stdenv.cc
+        ];
+      };
+    });
+  };
 }
