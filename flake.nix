@@ -1,5 +1,5 @@
 {
-  description = "C Development Environments with LLVM 17 and GCC 14";
+  description = "C Development Environments with LLVM 19 and GCC 14";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
@@ -20,24 +20,57 @@
     packages = forAllSystems ({pkgs}: {
       default = pkgs.stdenv.mkDerivation {
         pname = "matcha";
-        version = "1.1.2";
+        version = "2.0.0";
         src = ./.;
         nativeBuildInputs = with pkgs; [meson ninja wayland-scanner pkg-config];
         buildInputs = with pkgs; [wayland wayland-protocols];
       };
-      cross = pkgs.pkgsCross.gnu64.stdenv.mkDerivation {
+
+      static = pkgs.pkgsStatic.stdenv.mkDerivation {
         pname = "matcha";
-        version = "1.1.2";
+        version = "2.0.0";
+        src = ./.;
+        nativeBuildInputs = with pkgs; [meson ninja wayland-scanner pkg-config];
+        buildInputs = with pkgs.pkgsStatic; [wayland wayland-protocols];
+      };
+
+      makefile = pkgs.stdenv.mkDerivation {
+        pname = "matcha";
+        version = "2.0.0";
+        src = ./.;
+        nativeBuildInputs = with pkgs; [wayland-scanner pkg-config];
+        buildInputs = with pkgs; [wayland wayland-protocols];
+        installPhase = ''
+          mkdir -p $out/bin
+          cp matcha $out/bin/
+        '';
+      };
+
+      crossX86 = pkgs.pkgsCross.gnu64.stdenv.mkDerivation {
+        pname = "matcha";
+        version = "2.0.0";
         src = ./.;
         nativeBuildInputs = with pkgs; [meson ninja wayland-scanner pkg-config];
         buildInputs = with pkgs.pkgsCross.gnu64; [wayland wayland-protocols];
       };
+
+      crossX86Makefile = pkgs.pkgsCross.gnu64.stdenv.mkDerivation {
+        pname = "matcha";
+        version = "2.0.0";
+        src = ./.;
+        nativeBuildInputs = with pkgs; [wayland-scanner pkg-config];
+        buildInputs = with pkgs.pkgsCross.gnu64; [wayland wayland-protocols];
+      };
+
     });
 
     devShells = forAllSystems ({pkgs}: let
       commonPackages = with pkgs;
         [
-          # ccache
+          wayland
+          wayland-protocols
+          wayland-scanner
+          ccache
           cmake
           cmocka
           meson
@@ -51,8 +84,9 @@
           gf
         ];
 
-      llvmPackages = with pkgs.llvmPackages_17; [
-        clang-tools_17
+      llvmPackages = with pkgs.llvmPackages_19; [
+        clang-tools
+        clang
         lldb
         llvm
         bintools
@@ -62,8 +96,7 @@
         stdenv,
         extraPackages ? [],
       }:
-        pkgs.mkShell {
-          inherit stdenv;
+        (pkgs.mkShell.override {inherit stdenv;}) {
           packages = commonPackages ++ extraPackages;
         };
 

@@ -1,5 +1,5 @@
 project('matcha', 'c',
-  version : '1.1.2',
+  version : '2.0.0',
   default_options : ['warning_level=3', 'c_std=c11'])
 
 wayland_client = dependency('wayland-client', required: true)

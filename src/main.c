@@ -17,7 +17,6 @@ const char HELP[] = "Usage: matcha [MODE] [OPTION]...\n"
                     "  -d, --daemon     Main instance (Daemon Mode)\n"
                     "  -t, --toggle     Toggle instance (Toggle Mode)\n\n"
                     "Options:\n"
-                    "  -b, --bar=[BAR]  Set the bar type to bar (default: None)\n"
                     "  -o, --off        Start daemon with inhibitor off\n"
                     "  -h, --help       Display this help and exit\n";
 
