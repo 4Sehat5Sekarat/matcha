@@ -19,13 +19,8 @@ to the common approach of using dbus.
     -t, --toggle     Toggle instance (Toggle Mode)
 
   Options:
-    -b, --bar=[BAR]  Set the bar type to bar (default: None)
     -o, --off        Start daemon with inhibitor off
     -h, --help       Display this help and exit
-
-  BAR: 
-      yambar - Only works on daemon instance
-      waybar - Only works on toggle instance
 ```
 
 Matcha consists of two parts, a main instance (via `--daemon`) and a toggle instance (via `--toggle`).
@@ -55,25 +50,23 @@ bar:
             - string: { text: "|", right-margin: 5}
 ```
 
-Matcha also allows using Waybar if you prefer using it instead of the builtin Waybar idle-inhibitor module.
-
-This would involve running matcha main instance, then adding a toggle "custom" with `matcha --toggle -- bar=waybar`.
-
-This should provide waybar with a formatted output. To modify the formatted output,
-modify the `MATCHA_WAYBAR_OFF`,`MATCHA_WAYBAR_ON` environment variables with the text/emoji you would like be shown.
-
-
-
 ## Building from Source
 
 ### Requirements:
 
 - wayland-client
 - meson
-- a C17 compiler
+- a C11 compiler
 
 ```bash
   $ meson setup build --buildtype=release -Dprefix=$INSTALL_LOCATION
   $ meson compile -C build
   $ meson install -C build
+```
+
+### Using Nix Flake
+```bash
+  $ nix build
+  $ # Or if you want a static build:
+  $ nix build .#static
 ```
