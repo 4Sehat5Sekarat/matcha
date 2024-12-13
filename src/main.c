@@ -105,7 +105,6 @@ global_registry_remover(void *data, struct wl_registry *registry, uint32_t name)
 
 static const struct wl_registry_listener registry_listener = { global_registry_handler, global_registry_remover };
 
-// create shared memory
 static SharedMem *
 create_shared_mem(void)
 {
