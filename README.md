@@ -39,7 +39,7 @@ bar:
   right:
     - script:
         path: matcha # Path to matcha executable
-        args: ['-d', '--bar=yambar', '--off']
+        args: ['-d', '--off']
         content:
             - map:
                 on-click:
