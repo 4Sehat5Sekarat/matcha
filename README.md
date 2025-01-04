@@ -17,6 +17,7 @@ to the common approach of using dbus.
   MODE:
     -d, --daemon     Main instance (Daemon Mode)
     -t, --toggle     Toggle instance (Toggle Mode)
+    -s, --status     Get status of inhibitor (Status Mode)"
 
   Options:
     -o, --off        Start daemon with inhibitor off
