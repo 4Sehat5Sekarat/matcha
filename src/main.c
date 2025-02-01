@@ -15,7 +15,8 @@
 const char HELP[] = "Usage: matcha [MODE] [OPTION]...\n"
                     "MODE:\n"
                     "  -d, --daemon     Main instance (Daemon Mode)\n"
-                    "  -t, --toggle     Toggle instance (Toggle Mode)\n\n"
+                    "  -t, --toggle     Toggle instance (Toggle Mode)\n"
+                    "  -s, --status     Get status of inhibitor (Status Mode)\n\n"
                     "Options:\n"
                     "  -o, --off        Start daemon with inhibitor off\n"
                     "  -h, --help       Display this help and exit\n";
@@ -180,6 +181,7 @@ typedef struct {
     bool off_flag;
     bool toggle_mode;
     bool daemon_mode;
+    bool status_mode;
 } Args;
 
 Args
@@ -190,6 +192,7 @@ parse_args(int argc, char **argv)
         { "daemon", no_argument, 0, 'd' },
         { "help", no_argument, 0, 'h' },
         { "toggle", no_argument, 0, 't' },
+        { "status", no_argument, 0, 's' },
         { "off", no_argument, 0, 'o' },
         { 0, 0, 0, 0 },
     };
@@ -197,14 +200,18 @@ parse_args(int argc, char **argv)
     int opt;
     bool off_flag = false;
     bool toggle_mode = false;
+    bool status_mode = false;
     bool daemon_mode = false;
-    while ((opt = getopt_long(argc, argv, "dhto", long_options, &option_index)) != -1) {
+    while ((opt = getopt_long(argc, argv, "dhtos", long_options, &option_index)) != -1) {
         switch (opt) {
             case 'd':
                 daemon_mode = true;
                 break;
             case 'o':
                 off_flag = true;
+                break;
+            case 's':
+                status_mode = true;
                 break;
             case 't':
                 toggle_mode = true;
@@ -217,14 +224,16 @@ parse_args(int argc, char **argv)
         }
     }
 
-    if (toggle_mode == daemon_mode) {
-        fprintf(stderr, "ERROR: You must specify either --daemon or --toggle\n\n%s", HELP);
+    if ((toggle_mode && toggle_mode == daemon_mode) || (daemon_mode && daemon_mode == status_mode)
+        || (toggle_mode && toggle_mode == status_mode) || (!toggle_mode && !daemon_mode && !status_mode)) {
+        fprintf(stderr, "ERROR: You must specify --daemon, --toggle, or --status\n\n%s", HELP);
         exit(EXIT_FAILURE);
     }
     Args ret = {
         .off_flag = off_flag,
         .daemon_mode = daemon_mode,
         .toggle_mode = toggle_mode,
+        .status_mode = status_mode,
     };
     return ret;
 }
@@ -282,6 +291,12 @@ int
 main(int argc, char **argv)
 {
     Args args = parse_args(argc, argv);
+
+    if (args.status_mode) {
+        SharedMem *shm = access_shared_mem();
+        printf("%s\n", shm->inhibit ? "on" : "off");
+        return EXIT_SUCCESS;
+    }
 
     if (args.toggle_mode) {
         SharedMem *shm = access_shared_mem();
