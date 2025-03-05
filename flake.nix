@@ -20,7 +20,7 @@
     packages = forAllSystems ({pkgs}: {
       default = pkgs.stdenv.mkDerivation {
         pname = "matcha";
-        version = "2.0.0";
+        version = "2.1.0";
         src = ./.;
         nativeBuildInputs = with pkgs; [meson ninja wayland-scanner pkg-config];
         buildInputs = with pkgs; [wayland wayland-protocols];
@@ -28,7 +28,7 @@
 
       static = pkgs.pkgsStatic.stdenv.mkDerivation {
         pname = "matcha";
-        version = "2.0.0";
+        version = "2.1.0";
         src = ./.;
         nativeBuildInputs = with pkgs; [meson ninja wayland-scanner pkg-config];
         buildInputs = with pkgs.pkgsStatic; [wayland wayland-protocols];
@@ -36,7 +36,7 @@
 
       makefile = pkgs.stdenv.mkDerivation {
         pname = "matcha";
-        version = "2.0.0";
+        version = "2.1.0";
         src = ./.;
         nativeBuildInputs = with pkgs; [wayland-scanner pkg-config];
         buildInputs = with pkgs; [wayland wayland-protocols];
@@ -48,7 +48,7 @@
 
       crossX86 = pkgs.pkgsCross.gnu64.stdenv.mkDerivation {
         pname = "matcha";
-        version = "2.0.0";
+        version = "2.1.0";
         src = ./.;
         nativeBuildInputs = with pkgs; [meson ninja wayland-scanner pkg-config];
         buildInputs = with pkgs.pkgsCross.gnu64; [wayland wayland-protocols];
@@ -56,7 +56,7 @@
 
       crossX86Makefile = pkgs.pkgsCross.gnu64.stdenv.mkDerivation {
         pname = "matcha";
-        version = "2.0.0";
+        version = "2.1.0";
         src = ./.;
         nativeBuildInputs = with pkgs; [wayland-scanner pkg-config];
         buildInputs = with pkgs.pkgsCross.gnu64; [wayland wayland-protocols];
