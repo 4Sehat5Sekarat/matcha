@@ -86,10 +86,8 @@ global_registry_handler(void *data, struct wl_registry *registry, uint32_t name,
 {
     MatchaBackend *backend = (MatchaBackend *)data;
     if (strcmp(interface, wl_compositor_interface.name) == 0) {
-        fprintf(stderr, "Found A Compositor\n");
         backend->compositor = wl_registry_bind(registry, name, &wl_compositor_interface, version);
     } else if (strcmp(interface, zwp_idle_inhibit_manager_v1_interface.name) == 0) {
-        fprintf(stderr, "Found An Inhibitor Manager\n");
         backend->idle_inhibit_manager
             = wl_registry_bind(registry, name, &zwp_idle_inhibit_manager_v1_interface, version);
     }
@@ -226,7 +224,7 @@ parse_args(int argc, char **argv)
 
     if ((toggle_mode && toggle_mode == daemon_mode) || (daemon_mode && daemon_mode == status_mode)
         || (toggle_mode && toggle_mode == status_mode) || (!toggle_mode && !daemon_mode && !status_mode)) {
-        fprintf(stderr, "ERROR: You must specify --daemon, --toggle, or --status\n\n%s", HELP);
+        fprintf(stderr, "ERROR: You must specify --daemon, --toggle, or --status\n%s", HELP);
         exit(EXIT_FAILURE);
     }
     Args ret = {
@@ -325,20 +323,18 @@ main(int argc, char **argv)
     while (signal_state != KILL) {
         sem_wait(&backend->shared_mem->sem);
         if (!backend->shared_mem->inhibit || signal_state == UNINHIBIT) {
-            printf("inhibit|bool|false\n\n");
+            printf("false\n");
             fflush(stdout);
             if (backend->idle_inhibitor) {
-                fprintf(stderr, "Pausing Matcha\n");
                 zwp_idle_inhibitor_v1_destroy(backend->idle_inhibitor);
                 wl_surface_commit(backend->surface);
                 wl_display_roundtrip(backend->display);
                 backend->idle_inhibitor = NULL;
             }
         } else {
-            printf("inhibit|bool|true\n\n");
+            printf("true\n");
             fflush(stdout);
             if (!backend->idle_inhibitor) {
-                fprintf(stderr, "Starting Matcha\n");
                 backend->idle_inhibitor
                     = zwp_idle_inhibit_manager_v1_create_inhibitor(backend->idle_inhibit_manager, backend->surface);
                 wl_surface_commit(backend->surface);
