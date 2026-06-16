@@ -1,3 +1,7 @@
+# NOT BY ME
+i just edit it a litle,
+origin https://codeberg.org/QuincePie/matcha.git
+
 # matcha
 
 An Idle Inhibitor for Wayland
